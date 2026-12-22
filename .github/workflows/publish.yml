@@ -1,0 +1,36 @@
+name: Publish tdesk to PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified release to PyPI
+        required: true
+        default: false
+        type: boolean
+
+permissions: {}
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Fetch and verify the reviewed distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dist
+          cd dist
+          gh release download v1.2.0 --repo "$GITHUB_REPOSITORY" \
+            -p tdesk-1.2.0-py3-none-any.whl -p tdesk-1.2.0.tar.gz
+          sha256sum --strict --check <<'HASHES'
+          0a9b54cf2fac9feda9c7515348f65c02fb3aadcd036d09db71bdf84811163fb5  tdesk-1.2.0-py3-none-any.whl
+          77e24bf9db75c62fe8eb207648c18401e45d779e80fb37470470ee312a74b79a  tdesk-1.2.0.tar.gz
+          HASHES
+      - name: Upload with PyPI trusted publishing
+        if: inputs.publish
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
