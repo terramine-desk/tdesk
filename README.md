@@ -10,6 +10,8 @@ Choose one method. Homebrew supplies Python.
 brew install terramine-desk/tap/tdesk
 ```
 
+If Homebrew requests trust, review the [formula](https://github.com/terramine-desk/homebrew-tap/blob/main/Formula/tdesk.rb), run `brew trust --formula terramine-desk/tap/tdesk` and repeat the install command.
+
 With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.2.0).
 
 ```sh
