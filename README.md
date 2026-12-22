@@ -1,10 +1,48 @@
 # tdesk
 
-Read and manage work tasks in a hosted [Terramine Desk](https://terraminedesk.ai/) workspace from macOS or Linux. The CLI uses the Desk MCP connection and your own permissions. You need Tasks access and an administrator must enable AI assistants for your workspace.
+Read and manage work tasks in a hosted [Terramine Desk](https://terraminedesk.ai/) workspace from Windows, Linux or macOS. The CLI uses the Desk MCP connection and your own permissions. You need Tasks access and an administrator must enable AI assistants for your workspace.
 
 ## Install
 
-Choose one method. Homebrew supplies Python.
+Choose one installation method. The standalone downloads include Python. Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/terramine-desk/tdesk/releases/download/v1.2.1/SHA256SUMS) before running it.
+
+### Windows x64
+
+Download [tdesk.exe](https://github.com/terramine-desk/tdesk/releases/download/v1.2.1/tdesk.exe). Open PowerShell in the download folder and check the hash.
+
+```powershell
+Get-FileHash .\tdesk.exe -Algorithm SHA256
+```
+
+If it matches, run the CLI directly. The executable is unsigned. If your organization requires signed applications, use the Python package below with your administrator's approval.
+
+```powershell
+.\tdesk.exe --version
+.\tdesk.exe auth login
+.\tdesk.exe task list --assignee me
+```
+
+Use `.\tdesk.exe` in place of `tdesk` in the examples below when running from this folder.
+
+### Linux x86-64
+
+Download [tdesk-linux-x86_64](https://github.com/terramine-desk/tdesk/releases/download/v1.2.1/tdesk-linux-x86_64) and check the hash in the download directory.
+
+```sh
+sha256sum tdesk-linux-x86_64
+```
+
+If it matches, install for your user and add the directory to the current shell's path.
+
+```sh
+install -Dm755 tdesk-linux-x86_64 "$HOME/.local/bin/tdesk"
+export PATH="$HOME/.local/bin:$PATH"
+tdesk --version
+```
+
+The binary was built on Ubuntu 22.04. For other architectures or incompatible Linux distributions, use the Python package below.
+
+### Homebrew on macOS or Linux
 
 ```sh
 brew install terramine-desk/tap/tdesk
@@ -12,10 +50,12 @@ brew install terramine-desk/tap/tdesk
 
 If Homebrew requests trust, review the [formula](https://github.com/terramine-desk/homebrew-tap/blob/main/Formula/tdesk.rb), run `brew trust --formula terramine-desk/tap/tdesk` and repeat the install command.
 
-With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.2.0).
+### Python on Windows, Linux or macOS
+
+With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.2.1).
 
 ```sh
-pipx install https://github.com/terramine-desk/tdesk/releases/download/v1.2.0/tdesk-1.2.0-py3-none-any.whl
+pipx install https://github.com/terramine-desk/tdesk/releases/download/v1.2.1/tdesk-1.2.1-py3-none-any.whl
 ```
 
 ## Sign in and read tasks
@@ -51,4 +91,4 @@ If a write is interrupted, check the task first. To retry the same action within
 
 ## Sign out
 
-Run `tdesk auth logout` to remove the local session. Add `--forget-workspace` to remove the saved address. Keep the files in `~/.config/terramine-desk/` private.
+Run `tdesk auth logout` to remove the local session. Add `--forget-workspace` to remove the saved address. Keep the CLI configuration private. Windows stores it in `%LOCALAPPDATA%\terramine-desk` and protects session tokens with your Windows account. Linux and macOS use `~/.config/terramine-desk/`.
