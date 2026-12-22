@@ -1,0 +1,61 @@
+name: Test and build CLI downloads
+on:
+  workflow_dispatch:
+  push:
+    paths: [tdesk.py, test_tdesk.py, pyproject.toml, .github/workflows/native.yml]
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: tdesk-linux-x86_64
+          - os: windows-2022
+            target: tdesk-windows-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Test sessions and installed package
+        run: |
+          python -m unittest -v
+          python -m pip install . pyinstaller==6.22.3
+          tdesk --version
+          tdesk task --help
+      - name: Build a standalone executable
+        run: |
+          python -m PyInstaller --clean --onefile --noupx --name tdesk tdesk.py
+          mkdir release
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cp dist/tdesk.exe "release/${{ matrix.target }}"
+          else
+            cp dist/tdesk "release/${{ matrix.target }}"
+          fi
+      - name: Test the standalone executable outside the source directory
+        working-directory: release
+        run: |
+          exe=./${{ matrix.target }}
+          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.2.1'
+          "$exe" task --help | grep 'List tasks'
+          if "$exe" auth status >out 2>err; then exit 1; fi
+          grep -F 'Signed out' err
+          "$exe" auth logout --forget-workspace
+          sha256sum "$exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.target }}
+          path: release/${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 7

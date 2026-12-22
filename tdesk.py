@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Command-line client for the hosted Terramine Desk task tools (Python 3.10+, macOS/Linux)."""
+"""Command-line client for hosted Terramine Desk tasks on macOS, Linux and Windows."""
 import argparse
 import base64
-import fcntl
+import errno
 import hashlib
 import http.client
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -19,7 +19,7 @@ import unicodedata
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import uuid4
 
-CLIENT_VERSION = "1.2.0"
+CLIENT_VERSION = "1.2.1"
 VERSION = "2025-11-25"
 TOOLS = {"list": "listTasks", "get": "getTask", "create": "createTask",
          "update": "updateTask", "comment": "addTaskComment", "complete": "completeTask",
@@ -62,7 +62,7 @@ def workspace(url, directory):
         # Existing installations may only have the workspace in session.json.
         for path in (directory / "workspace.json", directory / "session.json"):
             if path.exists():
-                url = json.loads(path.read_text())["origin"]
+                url = read_private(path)["origin"]
                 break
     if not url and sys.stdin.isatty():
         print("Enter your workspace URL (e.g. https://acme.eu.terraminedesk.ai)", file=sys.stderr, flush=True)
@@ -129,21 +129,92 @@ def exchange(session, **fields):
             "scope": result["scope"], "expires": time.time() + result["expires_in"]}
 
 
+def windows_protect(data, *, decrypt=False):
+    """Use the current Windows user's Data Protection API without interactive prompts."""
+    import ctypes as ct
+    from ctypes import wintypes
+
+    class Blob(ct.Structure):
+        _fields_ = [("size", wintypes.DWORD), ("data", ct.c_void_p)]
+
+    crypt = ct.WinDLL("crypt32", use_last_error=True)
+    transform = crypt.CryptUnprotectData if decrypt else crypt.CryptProtectData
+    transform.argtypes = [ct.POINTER(Blob), ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_void_p,
+                          wintypes.DWORD, ct.POINTER(Blob)]
+    transform.restype = wintypes.BOOL
+    buffer = ct.create_string_buffer(data)
+    source = Blob(len(data), ct.addressof(buffer))
+    result = Blob()
+    if not transform(ct.byref(source), None, None, None, None, 1, ct.byref(result)):  # UI_FORBIDDEN
+        raise DeskError("Windows could not access the saved session. Check your Windows account and sign in again.")
+    try:
+        return ct.string_at(result.data, result.size)
+    finally:
+        ct.windll.kernel32.LocalFree(ct.c_void_p(result.data))
+
+
+def read_private(path):
+    data = path.read_bytes()
+    if os.name == "nt" and path.name == "session.json":
+        data = windows_protect(data, decrypt=True)
+    return json.loads(data)
+
+
 def save_private(path, data):
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as tmp:
-        json.dump(data, tmp)
-    os.replace(tmp.name, path)
+    raw = json.dumps(data).encode("utf-8")
+    if os.name == "nt" and path.name == "session.json":
+        raw = windows_protect(raw)
+    tmp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    try:
+        with tmp:
+            tmp.write(raw)
+        os.replace(tmp.name, path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
+def config_directory():
+    if os.name == "nt":
+        import stat
+        local = os.environ.get("LOCALAPPDATA")
+        if not local or not Path(local).is_absolute():
+            raise DeskError("Windows could not locate your local application data folder.")
+        directory = Path(local) / "terramine-desk"
+        directory.mkdir(mode=0o700, exist_ok=True)
+        if directory.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise DeskError("Use a local directory for the Desk configuration.")
+    else:
+        directory = Path.home() / ".config" / "terramine-desk"
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if directory.is_symlink() or directory.stat().st_uid != os.getuid() or directory.stat().st_mode & 0o077:
+            raise DeskError("The Desk configuration directory must be private to your user (0700).")
+    return directory
+
+
+def lock_session(lock):
+    """The OS releases this lock on close, including after an interrupted sign-in."""
+    if os.name != "nt":
+        import fcntl
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return
+    import msvcrt
+    lock.seek(0)
+    while True:
+        try:
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            return
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise
+            time.sleep(0.1)
 
 
 def credentials(action, url=None, write=False, *, prompt=False, forget_workspace=False):
     # All chats sharing this local user must serialize refresh-token rotation.
-    directory = Path.home() / ".config" / "terramine-desk"
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if directory.is_symlink() or directory.stat().st_uid != os.getuid() or directory.stat().st_mode & 0o077:
-        raise DeskError("The Desk configuration directory must be private to your user (0700).")
+    directory = config_directory()
     path = directory / "session.json"
-    with (directory / "session.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with (directory / "session.lock").open("a+b") as lock:
+        lock_session(lock)
         preference = directory / "workspace.json"
         if action == "logout":
             path.unlink(missing_ok=True)
@@ -157,7 +228,7 @@ def credentials(action, url=None, write=False, *, prompt=False, forget_workspace
             if not path.exists():
                 hint = " --write" if action == "tasks" and not prompt else ""
                 raise DeskError(f"Signed out. Run tdesk auth login{hint}.")
-            session = json.loads(path.read_text())
+            session = read_private(path)
             if session["expires"] > time.time() + 60:
                 return session
             session = exchange(session, grant_type="refresh_token", refresh_token=session["refresh"])
@@ -445,6 +516,10 @@ def main(argv):
 
 
 def cli():
+    if os.name == "nt":
+        for stream in (sys.stdin, sys.stdout, sys.stderr):
+            if stream is not None and not stream.isatty():
+                stream.reconfigure(encoding="utf-8")
     try:
         main(sys.argv[1:])
     except KeyboardInterrupt:
