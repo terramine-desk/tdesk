@@ -25,6 +25,54 @@ class SessionTests(unittest.TestCase):
                         "token": "synthetic-token", "refresh": "synthetic-refresh",
                         "scope": "tasks:read tasks:write offline_access"}
 
+    def test_create_project_requires_separate_permission(self):
+        argv = ["project", "create", "--name", "App launch", "-p", "APP", "--private", "--key", "retry-abc"]
+        row = dict(id="proj1", name="App launch", key="APP", private=True, replayed=False)
+        with patch.object(tdesk, "credentials", return_value=self.session), patch.object(tdesk, "call", return_value=row) as rpc:
+            with self.assertRaisesRegex(tdesk.DeskError, "--write --create-projects"):
+                tdesk.run(argv)
+            rpc.assert_not_called()
+            self.session["scope"] += " projects:create"
+            self.assertEqual(tdesk.run(argv), row)
+            rpc.assert_called_once_with(self.session, "createProject", dict(
+                name="App launch", key="APP", private=True, idempotency_key="retry-abc"))
+            self.assertEqual(tdesk.readable("project_create", row), "Created APP  App launch (private)")
+
+    def test_each_profile_has_private_storage(self):
+        profiles = {}
+        for grant, profile in tdesk.GRANTS.items():
+            session = dict(self.session, scope=profile["read"] + " offline_access", token="synthetic-" + grant)
+            profiles[grant] = session
+            with patch.object(tdesk, "authorize", return_value=session):
+                tdesk.credentials("login", session["origin"], grant=grant)
+        for grant, profile in tdesk.GRANTS.items():
+            saved = self.directory / profile["file"]
+            self.assertEqual(tdesk.credentials("status", grant=grant), profiles[grant])
+            if os.name == "nt":
+                self.assertNotIn(b"synthetic-", saved.read_bytes())
+            else:
+                self.assertEqual(saved.stat().st_mode & 0o077, 0)
+        tdesk.credentials("logout")
+        self.assertEqual(list(self.directory.glob("*.json")), [self.directory / "workspace.json"])
+
+    def test_offline_help_and_live_discovery(self):
+        entries = []
+        with patch.object(tdesk, "api_http", side_effect=AssertionError("unexpected network")):
+            for contract in tdesk.API_CONTRACTS:
+                for name, route in tdesk.run_api("list", contract).items():
+                    row = tdesk.run_api("show", contract, name)
+                    self.assertTrue(row["description"])
+                    self.assertEqual(row["path"], route["path"])
+                    entries.append(row)
+            self.assertEqual(len(entries), 94)
+            self.assertEqual(sum(r["browser_only"] for r in entries), 9)
+            with self.assertRaisesRegex(tdesk.DeskError, "browser"):
+                tdesk.run_api("call", "console", "getConsoleUsage")
+            with self.assertRaisesRegex(tdesk.DeskError, "--yes"):
+                tdesk.run_api("call", "hosted", "updateTask", profile="work")
+        with patch.object(tdesk, "api_discover", return_value={"paths": {}}):
+            self.assertEqual(tdesk.run_api("list", "hosted", origin=self.session["origin"]), {})
+
     def test_round_trip_restart_and_logout(self):
         with patch.object(tdesk, "authorize", return_value=self.session):
             tdesk.credentials("login", self.session["origin"])
