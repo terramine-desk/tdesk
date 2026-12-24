@@ -1,14 +1,16 @@
 # tdesk
 
-Read and manage work tasks in a hosted [Terramine Desk](https://terraminedesk.ai/) workspace from Windows, Linux or macOS. The CLI uses the Desk MCP connection and your own permissions. You need Tasks access and an administrator must enable AI assistants for your workspace.
+Use [Terramine Desk](https://terraminedesk.ai/) from Windows, Linux or macOS. Manage tasks and projects, check which tools your workspace offers and inspect REST operations. A workspace administrator must enable AI assistants for MCP commands. REST commands use separate integration credentials.
+
+Version 1.3.0 keeps existing task sign-ins. Additional commands require a compatible workspace, an enabled module and the appropriate permissions. Upgrading the CLI leaves your access unchanged.
 
 ## Install
 
-Choose one installation method. The standalone downloads include Python. Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/terramine-desk/tdesk/releases/download/v1.2.1/SHA256SUMS) before running it.
+Choose one installation method. The standalone downloads include Python. Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/terramine-desk/tdesk/releases/download/v1.3.0/SHA256SUMS) before running it.
 
 ### Windows x64
 
-Download [tdesk.exe](https://github.com/terramine-desk/tdesk/releases/download/v1.2.1/tdesk.exe). Open PowerShell in the download folder and check the hash.
+Download [tdesk.exe](https://github.com/terramine-desk/tdesk/releases/download/v1.3.0/tdesk.exe). Open PowerShell in the download folder and check the hash.
 
 ```powershell
 Get-FileHash .\tdesk.exe -Algorithm SHA256
@@ -26,7 +28,7 @@ Use `.\tdesk.exe` in place of `tdesk` in the examples below when running from th
 
 ### Linux x86-64
 
-Download [tdesk-linux-x86_64](https://github.com/terramine-desk/tdesk/releases/download/v1.2.1/tdesk-linux-x86_64) and check the hash in the download directory.
+Download [tdesk-linux-x86_64](https://github.com/terramine-desk/tdesk/releases/download/v1.3.0/tdesk-linux-x86_64) and check the hash in the download directory.
 
 ```sh
 sha256sum tdesk-linux-x86_64
@@ -52,10 +54,10 @@ If Homebrew requests trust, review the [formula](https://github.com/terramine-de
 
 ### Python on Windows, Linux or macOS
 
-With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.2.1).
+With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.3.0).
 
 ```sh
-pipx install https://github.com/terramine-desk/tdesk/releases/download/v1.2.1/tdesk-1.2.1-py3-none-any.whl
+pipx install https://github.com/terramine-desk/tdesk/releases/download/v1.3.0/tdesk-1.3.0-py3-none-any.whl
 ```
 
 ## Sign in and read tasks
@@ -89,6 +91,43 @@ Use the latest version from `tdesk task view` with `--if-version` for edits and 
 
 If a write is interrupted, check the task first. To retry the same action within 24 hours, use the same arguments and pass the printed retry key with `--key`.
 
+## Create a work project
+
+On workspaces that offer project creation, request `projects:create` separately from task writes. Include `--write` if you also want to create tasks.
+
+```sh
+tdesk auth login --write --create-projects
+tdesk doctor --require createProject --require createTask
+tdesk project create --name "App launch" --project-key APP --private
+tdesk task create -p APP --title "Plan the launch"
+```
+
+Proceed only if the discovery check succeeds. You own the new work project. Omit `--private` to make it visible to your team. Omit `--project-key` to let Desk derive the prefix from the name. Use `--key` for the printed retry UUID.
+
+## Check workspace tools
+
+Use `tdesk doctor --require listTasks` to check a task session. On workspaces with `listProjects`, run `tdesk task projects` to find project keys. Use `--expect-origin` with the exact workspace URL for automated checks.
+
+For other modules, supply a workspace URL and choose one profile per login. Replace the example URL with your own.
+
+```sh
+tdesk auth login https://desk.example.test --drive
+tdesk doctor --drive --expect-origin https://desk.example.test --require listDriveFiles
+tdesk drive list
+```
+
+Run `tdesk auth login --help` for all profiles. Leads and quotation requests each have a separate sign-in. Their creation workflows also require approval by a person in Desk. Read-only profiles cover Inbox channel metadata, Drive, calls, websites, workspace administration, bookings, service and manufacturing.
+
+## Inspect REST operations
+
+```sh
+tdesk api list
+tdesk api show updateTask
+tdesk api list --origin https://desk.example.test
+```
+
+The first two examples work offline. The last checks which new operations the workspace advertises. An empty result means none are available there. See the [REST guide](https://github.com/terramine-desk/tdesk/blob/v1.3.0/API.md) for supported callers, credentials, request examples, write confirmation and retries.
+
 ## Sign out
 
-Run `tdesk auth logout` to remove the local session. Add `--forget-workspace` to remove the saved address. Keep the CLI configuration private. Windows stores it in `%LOCALAPPDATA%\terramine-desk` and protects session tokens with your Windows account. Linux and macOS use `~/.config/terramine-desk/`.
+Run `tdesk auth logout` to remove all local sessions. Add `--forget-workspace` to remove the saved address. Keep the CLI configuration private. Windows stores it in `%LOCALAPPDATA%\terramine-desk` and protects session tokens with your Windows account. Linux and macOS use `~/.config/terramine-desk/`.

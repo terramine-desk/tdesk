@@ -25,11 +25,11 @@ jobs:
         run: |
           mkdir dist
           cd dist
-          gh release download v1.2.1 --repo "$GITHUB_REPOSITORY" \
-            -p tdesk-1.2.1-py3-none-any.whl -p tdesk-1.2.1.tar.gz
+          gh release download v1.3.0 --repo "$GITHUB_REPOSITORY" \
+            -p tdesk-1.3.0-py3-none-any.whl -p tdesk-1.3.0.tar.gz
           sha256sum --strict --check <<'HASHES'
-          32d629735e0e7361eaf8db02d58ee6c7a958912c866070ce077bd1821c4df4ce  tdesk-1.2.1-py3-none-any.whl
-          10f2f65994a5d99ee0ba40597a9d01c71fab4bcf25f26a61c11963c8b67f17ec  tdesk-1.2.1.tar.gz
+          80363817ee0e61dcbdb09fcd2892db2b14a83fef34b252ad305999be439653b1  tdesk-1.3.0-py3-none-any.whl
+          36037e202205e0f5f5d706d6bb7044b2fb19c27940e376fcfb9bdb5b3acedfa1  tdesk-1.3.0.tar.gz
           HASHES
       - name: Upload with PyPI trusted publishing
         if: inputs.publish
