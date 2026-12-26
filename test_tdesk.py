@@ -64,7 +64,7 @@ class SessionTests(unittest.TestCase):
                     self.assertTrue(row["description"])
                     self.assertEqual(row["path"], route["path"])
                     entries.append(row)
-            self.assertEqual(len(entries), 94)
+            self.assertEqual(len(entries), 144)
             self.assertEqual(sum(r["browser_only"] for r in entries), 9)
             with self.assertRaisesRegex(tdesk.DeskError, "browser"):
                 tdesk.run_api("call", "console", "getConsoleUsage")

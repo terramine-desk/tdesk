@@ -49,7 +49,7 @@ jobs:
         working-directory: release
         run: |
           exe=./${{ matrix.target }}
-          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.3.0'
+          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.4.0'
           "$exe" task --help | grep 'List tasks'
           "$exe" project create --help | grep -F -- '--project-key'
           "$exe" api show updateTask | grep -F 'tasks:write'
