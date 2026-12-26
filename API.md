@@ -62,7 +62,7 @@ tdesk inbox preview-reply email "$PEER" --text-file reply.txt --origin "$DESK_UR
 tdesk inbox preview-autopilot website "$WEB_PEER" off --origin "$DESK_URL"
 ```
 
-Give the private link to the signed-in person. Within five minutes they review the exact action in Desk, including all generated email content. Only after approval run `tdesk inbox send-approved --preview-id "$ID" --yes --origin "$DESK_URL"` for that reply, or `apply-autopilot` with the corresponding ID. Never submit the approval form for them. If a result is unknown, stop. Have a person verify it in the conversation and provider records. [Reconciliation](../web/integrations/agents.md#if-the-outcome-is-unknown) closes the preview without executing a new action.
+Give the private link to the signed-in person. Within five minutes they review the exact action in Desk, including all generated email content. Only after approval run `tdesk inbox send-approved --preview-id "$ID" --yes --origin "$DESK_URL"` for that reply, or `apply-autopilot` with the corresponding ID. Never submit the approval form for them. If a result is unknown, stop. Have a person verify it in the conversation and provider records. [Reconciliation](https://docs.terraminedesk.ai/docs/agents.html#if-the-outcome-is-unknown) closes the preview without executing a new action.
 
 ## See what the workspace supports
 
@@ -91,7 +91,7 @@ Use a separate process environment for each integration. Set the exact HTTPS ori
 | hosted | office | TDESK_OFFICE_ORIGIN | TDESK_OFFICE_TOKEN | Partner office grant for one channel and conversation reads |
 | own | own | TDESK_OWN_ORIGIN | TDESK_OWN_TOKEN | Self-hosted Desk API key sent as a bearer token |
 
-The CLI uses no saved MCP credentials for these requests. Partner tokens come from the [partner flow](../web/integrations/quickstart.md). A token must be current. The CLI never refreshes it or switches callers. For browser-only entries, keep the customer's Portal or Console session in its own browser. The CLI can show the contract and will refuse to send those requests. Billing requires the Console owner or delegated billing administrator.
+The CLI uses no saved MCP credentials for these requests. Partner tokens come from the [partner flow](https://docs.terraminedesk.ai/docs/quickstart.html). A token must be current. The CLI never refreshes it or switches callers. For browser-only entries, keep the customer's Portal or Console session in its own browser. The CLI can show the contract and will refuse to send those requests. Billing requires the Console owner or delegated billing administrator.
 
 ## Make a request
 
