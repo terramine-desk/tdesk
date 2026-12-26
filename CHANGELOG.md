@@ -1,3 +1,9 @@
+# Terramine Desk CLI 1.4.0
+
+- Find a website handoff by message fragment or staff mode. Read its history or open the exact conversation in Desk.
+- Use dedicated Inbox credentials. Media downloads and email drafts use a service key. Assistant replies and Autopilot changes require fresh permissions and a separate review of each action in Desk.
+- Inspect 109 hosted, 33 self-hosted and 2 Console entries offline. Use the workspace contract and grant discovery to confirm availability.
+
 # Terramine Desk CLI 1.3.0
 
 - Create a work project with `tdesk project create`. Request `--create-projects` during sign-in. Task write access alone leaves project creation disabled.

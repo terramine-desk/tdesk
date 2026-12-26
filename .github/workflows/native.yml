@@ -49,9 +49,12 @@ jobs:
         working-directory: release
         run: |
           exe=./${{ matrix.target }}
-          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.3.0'
+          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.4.0'
           "$exe" task --help | grep 'List tasks'
           "$exe" project create --help | grep -F -- '--project-key'
+          "$exe" inbox search --help | grep -F -- '--view'
+          "$exe" inbox preview-reply --help | grep -F -- '--text-file'
+          "$exe" api show getInboxWebsiteMessages | grep -F 'inbox:read'
           "$exe" api show updateTask | grep -F 'tasks:write'
           "$exe" api show getConsoleUsage --contract console | grep -F '"browser_only": true'
           if "$exe" auth status >out 2>err; then exit 1; fi
