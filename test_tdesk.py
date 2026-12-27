@@ -64,7 +64,15 @@ class SessionTests(unittest.TestCase):
                     self.assertTrue(row["description"])
                     self.assertEqual(row["path"], route["path"])
                     entries.append(row)
-            self.assertEqual(len(entries), 144)
+            self.assertEqual({name: len(tdesk.run_api("list", name)) for name in tdesk.API_CONTRACTS},
+                             {"hosted": 399, "own": 62, "console": 2})
+            self.assertEqual(sum(bool(r.get("reference_only")) for r in entries), 1)
+            self.assertEqual({r["path"] for r in entries if r.get("provider_available") is False},
+                             {tdesk.API_ROUTES[name][1] for name in ("bookErpCourier", "cancelErpCourierBooking")})
+            for name, info in tdesk.run_api("list", "own").items():
+                if info.get("reference_only"):
+                    with self.assertRaisesRegex(tdesk.DeskError, "reference only"):
+                        tdesk.run_api("call", "own", name, yes=True)
             self.assertEqual(sum(r["browser_only"] for r in entries), 9)
             with self.assertRaisesRegex(tdesk.DeskError, "browser"):
                 tdesk.run_api("call", "console", "getConsoleUsage")
@@ -72,6 +80,19 @@ class SessionTests(unittest.TestCase):
                 tdesk.run_api("call", "hosted", "updateTask", profile="work")
         with patch.object(tdesk, "api_discover", return_value={"paths": {}}):
             self.assertEqual(tdesk.run_api("list", "hosted", origin=self.session["origin"]), {})
+
+    def test_release_metadata(self):
+        metadata = Path(__file__).with_name("pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn(f'version = "{tdesk.CLIENT_VERSION}"', metadata.splitlines())
+
+    def test_write_needs_review_before_discovery(self):
+        with patch.object(tdesk, "api_http", side_effect=AssertionError("unexpected network")):
+            for name, info in tdesk.run_api("list", "hosted").items():
+                if info["method"] == "GET" or info["browser_only"]:
+                    continue
+                with self.subTest(operation=name):
+                    with self.assertRaisesRegex(tdesk.DeskError, "--yes"):
+                        tdesk.run_api("call", "hosted", name, profile=info["profiles"][0])
 
     def test_round_trip_restart_and_logout(self):
         with patch.object(tdesk, "authorize", return_value=self.session):

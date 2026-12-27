@@ -2,7 +2,7 @@
 
 Use [Terramine Desk](https://terraminedesk.ai/) from Windows, Linux or macOS. Manage tasks and projects, check which tools your workspace offers and inspect REST operations. A workspace administrator must enable AI assistants for MCP commands. REST commands use separate integration credentials.
 
-Version 1.4.0 keeps existing task sign-ins. Additional commands require a compatible workspace, an enabled module and the appropriate permissions. Upgrading the CLI leaves your access unchanged.
+This checkout contains the 1.5.0rc1 candidate. The downloads below are the stable 1.4.0 release. The candidate keeps existing task sign-ins. Additional commands require a compatible workspace, an enabled module and the appropriate permissions. Upgrading the CLI leaves your access unchanged.
 
 ## Install
 
@@ -118,6 +118,18 @@ tdesk drive list
 
 Run `tdesk auth login --help` for all profiles. Leads and quotation requests each have a separate sign-in. Their creation workflows also require approval by a person in Desk. Read-only profiles cover Inbox channel metadata, Drive, calls, websites, workspace administration, bookings, service and manufacturing.
 
+## Try the release candidate
+
+Install the supplied wheel in a separate Python environment. The stable downloads above do not include the expanded catalog.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --no-index --no-deps ./tdesk-1.5.0rc1-py3-none-any.whl
+.venv/bin/tdesk api show crmLifecycleAssign
+```
+
+On Windows use `.venv\Scripts\python.exe` and `.venv\Scripts\tdesk.exe`. To return to the stable CLI, use your existing installation. Both versions use your saved workspace and sign-ins. Keep the two installs separate.
+
 ## Inspect REST operations
 
 ```sh
@@ -126,11 +138,11 @@ tdesk api show updateTask
 tdesk api list --origin https://desk.example.test
 ```
 
-The first two examples work offline. The last checks which new operations the workspace advertises. An empty result means none are available there. See the [REST guide](https://github.com/terramine-desk/tdesk/blob/v1.4.0/API.md) for supported callers, credentials, request examples, write confirmation and retries.
+The first two examples work offline. The last checks which new operations the workspace advertises. An empty result means none are available there. See the [candidate REST guide](API.md) for supported callers, credentials, request examples, write confirmation and retries.
 
 ## Find a website handoff
 
-Sign in with `tdesk login "$DESK_URL/mcp" --office` for conversation reads. Run `tdesk inbox list website --view needs --profile mcp --origin "$DESK_URL"` and select the matching peer. See [Inbox access and approval](API.md) for search, conversation links, media, drafts and writes. Existing metadata connections keep their original permissions.
+Set `DESK_URL` to your workspace HTTPS origin without a trailing slash. Sign in with `tdesk login "$DESK_URL/mcp" --office` for conversation reads. Run `tdesk inbox list website --view needs --profile mcp --origin "$DESK_URL"` and select the matching peer. See [Inbox access and approval](API.md) for search, conversation links, media, drafts and writes. Existing metadata connections keep their original permissions.
 
 ## Sign out
 

@@ -1,3 +1,9 @@
+# Terramine Desk CLI 1.5.0rc1
+
+- Inspect all 399 hosted operations, 62 self-hosted operations and two Console entries offline.
+- Check live workspace discovery before making requests. Seven Portal entries and both Console entries require a browser. The incoming automation hook is reference-only.
+- Use explicit integration grants and review writes with `--yes`. The server blocks FedEx booking and cancellation pending verification. Upgrading preserves existing grants.
+
 # Terramine Desk CLI 1.4.0
 
 - Find a website handoff by message fragment or staff mode. Read its history or open the exact conversation in Desk.
