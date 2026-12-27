@@ -2,7 +2,7 @@ name: Test and build CLI downloads
 on:
   workflow_dispatch:
   push:
-    paths: [tdesk.py, test_tdesk.py, pyproject.toml, .github/workflows/native.yml]
+    paths: [tdesk.py, test_tdesk.py, ci/check_upgrade.py, pyproject.toml, .github/workflows/native.yml]
 permissions:
   contents: read
 
@@ -31,11 +31,19 @@ jobs:
       - name: Test sessions and installed package
         run: |
           python -m unittest -v
-          python -m pip install . pyinstaller==6.22.3
-          tdesk --version
+          python -m pip wheel --no-deps --wheel-dir wheels .
+          python -m pip install --no-index --no-deps wheels/tdesk-1.5.0-py3-none-any.whl
+          python -m pip install pyinstaller==6.22.3
+          tdesk --version | tr -d '\r' | grep -Fx 'tdesk 1.5.0'
           tdesk task --help
           tdesk project create --help
           tdesk api show updateTask
+      - name: Verify upgrade, rollback and restoration with the published 1.4.0 wheel
+        run: |
+          curl --proto '=https' --proto-redir '=https' --fail --location --retry 2 \
+            https://github.com/terramine-desk/tdesk/releases/download/v1.4.0/tdesk-1.4.0-py3-none-any.whl \
+            --output wheels/tdesk-1.4.0-py3-none-any.whl
+          python ci/check_upgrade.py wheels
       - name: Build a standalone executable
         run: |
           python -m PyInstaller --clean --onefile --noupx --name tdesk tdesk.py
@@ -49,7 +57,7 @@ jobs:
         working-directory: release
         run: |
           exe=./${{ matrix.target }}
-          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.4.0'
+          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.5.0'
           "$exe" task --help | grep 'List tasks'
           "$exe" project create --help | grep -F -- '--project-key'
           "$exe" inbox search --help | grep -F -- '--view'
@@ -57,6 +65,8 @@ jobs:
           "$exe" api show getInboxWebsiteMessages | grep -F 'inbox:read'
           "$exe" api show updateTask | grep -F 'tasks:write'
           "$exe" api show getConsoleUsage --contract console | grep -F '"browser_only": true'
+          "$exe" api show crmLifecycleAssign | grep -F 'crm-lifecycle:write'
+          "$exe" api show bookErpCourier | grep -F '"provider_available": false'
           if "$exe" auth status >out 2>err; then exit 1; fi
           grep -F 'Signed out' err
           "$exe" auth logout --forget-workspace
