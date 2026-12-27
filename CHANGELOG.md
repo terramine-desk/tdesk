@@ -1,4 +1,4 @@
-# Terramine Desk CLI 1.5.0rc1
+# Terramine Desk CLI 1.5.0
 
 - Inspect all 399 hosted operations, 62 self-hosted operations and two Console entries offline.
 - Check live workspace discovery before making requests. Seven Portal entries and both Console entries require a browser. The incoming automation hook is reference-only.

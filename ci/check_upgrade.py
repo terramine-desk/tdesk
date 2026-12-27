@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 PREVIOUS = "1.4.0"
-CANDIDATE = "1.5.0rc1"
+CANDIDATE = "1.5.0"
 PREVIOUS_SHA256 = "b3f13ee22d6254e4f5a04ab5eec51c73c597998989f555bc1a2710206faa96d7"
 
 CHECK = """

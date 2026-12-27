@@ -1,8 +1,8 @@
 # Use the tdesk REST API commands
 
-The installed task commands keep their normal MCP sign-in and saved workspace. Continue using `tdesk task` for everyday task work, including moving a task to Trash. Task and project deletion use MCP. For empty work projects, see [project deletion and safe retries](https://docs.terraminedesk.ai/docs/agents.html#move-an-empty-work-project-to-trash) in this candidate. It also has [commands for project members, archive, time, reminders and task files](https://docs.terraminedesk.ai/docs/agents.html#manage-projects-time-reminders-and-task-files). Over REST, the `work` profile needs a partner token with the matching grant, such as `work-projects-manage`.
+The installed task commands keep their normal MCP sign-in and saved workspace. Continue using `tdesk task` for everyday task work, including moving a task to Trash. Task and project deletion use MCP. For empty work projects, see [project deletion and safe retries](https://docs.terraminedesk.ai/docs/agents.html#move-an-empty-work-project-to-trash) and [commands for project members, archive, time, reminders and task files](https://docs.terraminedesk.ai/docs/agents.html#manage-projects-time-reminders-and-task-files). Over REST, the `work` profile needs a partner token with the matching grant, such as `work-projects-manage`.
 
-This guide describes the 1.5.0rc1 candidate. Check `tdesk --version` and `tdesk api list` before using the examples.
+This guide describes tdesk 1.5.0. Check `tdesk --version` and `tdesk api list` before using the examples.
 
 ## Find and act on an Inbox conversation
 
@@ -31,7 +31,7 @@ For Cloud service keys, `messages` and `view --history` require approval for pag
 | `autopilot CHANNEL PEER on` or `off` | `setAutopilotInbox{Channel}` | `inbox:write` |
 | `draft email PEER` | `draftOfficeEmailReply` | `inbox:read` and `inbox:draft` |
 
-To follow all channels at once on a Cloud workspace that advertises it, this candidate can call `listInboxChanges`. There is no native `inbox` command, partner profile or MCP tool for it. The key needs `inbox:changes`, `inbox:read` and paged history. Save the returned `cursor` yourself and see the [rebuild rules](https://docs.terraminedesk.ai/docs/quickstart.html#follow-all-office-inbox-changes-hosted).
+To follow all channels at once on a Cloud workspace that advertises it, use the CLI to call `listInboxChanges`. There is no native `inbox` command, partner profile or MCP tool for it. The key needs `inbox:changes`, `inbox:read` and paged history. Save the returned `cursor` yourself and see the [rebuild rules](https://docs.terraminedesk.ai/docs/quickstart.html#follow-all-office-inbox-changes-hosted).
 
 ```sh
 tdesk api call listInboxChanges --profile service --origin "$TDESK_SERVICE_ORIGIN" --query limit=100
@@ -68,7 +68,7 @@ Use `previewReplyDraft` with the latest revision to prepare the exact generated 
 
 ### Route, pause and take over Autopilot
 
-This candidate adds these operations for hosted WhatsApp, Instagram and Messenger. They are not in 1.4.0 and have no native `tdesk inbox` command or MCP tool.
+Version 1.5.0 adds these operations for hosted WhatsApp, Instagram and Messenger. They are not in 1.4.0 and have no native `tdesk inbox` command or MCP tool.
 
 | Operation for `tdesk api call` | Service scopes |
 | --- | --- |
@@ -154,7 +154,7 @@ tdesk api call getInboxEmailMessages --contract own --profile own \
 
 For writes, review the target and body before passing `--yes`. Use a UTF-8 JSON object with `--body FILE` or `--body -` for stdin. Copy the latest version field from the corresponding read, including `expected_updated_at`, `expected_revision`, `revision`, `version` or `was` as applicable. Preserve the exact request and a fresh UUID for each new keyed action. The CLI requires `--key` whenever the operation declares Idempotency-Key, including the optional accounting keys. Email drafts use `request_id` in the body instead.
 
-This candidate includes the CRM operations `crmNotesCreate`, `crmActivityCreate`, `crmLifecycleStages`, `crmLifecycleChanges`, `crmLifecycleGet`, `crmLifecycleAssign` and `crmLifecycleMove` for service keys. The two create operations need `--key`. Assignment and stage moves take `version` in the body from `crmLifecycleGet`. See [assignment](https://docs.terraminedesk.ai/docs/reference#/CRM/crmLifecycleAssign) and [stage moves](https://docs.terraminedesk.ai/docs/reference#/CRM/crmLifecycleMove).
+Version 1.5.0 includes the CRM operations `crmNotesCreate`, `crmActivityCreate`, `crmLifecycleStages`, `crmLifecycleChanges`, `crmLifecycleGet`, `crmLifecycleAssign` and `crmLifecycleMove` for service keys. The two create operations need `--key`. Assignment and stage moves take `version` in the body from `crmLifecycleGet`. See [assignment](https://docs.terraminedesk.ai/docs/reference#/CRM/crmLifecycleAssign) and [stage moves](https://docs.terraminedesk.ai/docs/reference#/CRM/crmLifecycleMove).
 
 For example, after reviewing APP-7 in a test workspace, save its current `updated_at` as `expected_updated_at` alongside the new title in `edit.json`. Set `ACTION_KEY` to the saved UUID.
 

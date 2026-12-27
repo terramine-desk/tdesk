@@ -1,4 +1,4 @@
-# CLI permissions for 1.5.0rc1
+# CLI permissions for 1.5.0
 
 Use `tdesk api show OPERATION --contract CONTRACT` for the request schema and any additional conditions. Check the [caller guide](API.md#select-one-caller) before using a credential. Each row describes one profile. When two profiles appear for the same operation, choose one and use only its credentials. Scopes in the same row are required together. An empty field grants no authority. The server still checks the current origin, customer or seat, key options, roles, plan, module settings and any required action approval.
 

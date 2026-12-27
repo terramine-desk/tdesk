@@ -25,7 +25,7 @@ from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from uuid import uuid4
 import shutil
 
-CLIENT_VERSION = "1.5.0rc1"
+CLIENT_VERSION = "1.5.0"
 
 VERSION = "2025-11-25"
 TOOLS = {"list": "listTasks", "get": "getTask", "create": "createTask",
