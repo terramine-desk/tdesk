@@ -1,6 +1,6 @@
 # Portal and Console access
 
-In 1.5.0 you can inspect these operations with `tdesk api show`. The CLI refuses to call them. Use the signed-in customer Portal or the Console in your browser. Keep session cookies in that browser. Never paste them into the CLI, an agent or an environment variable.
+In 1.5.1 you can inspect these operations with `tdesk api show`. The CLI refuses to call them. Use the signed-in customer Portal or the Console in your browser. Keep session cookies in that browser. Never paste them into the CLI, an agent or an environment variable.
 
 | Contract | Browser operations |
 |---|---|
