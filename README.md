@@ -2,15 +2,15 @@
 
 Use [Terramine Desk](https://terraminedesk.ai/) from Windows, Linux or macOS. Manage tasks and projects, check which tools your workspace offers and inspect REST operations. A workspace administrator must enable AI assistants for MCP commands. REST commands use separate integration credentials.
 
-Version 1.5.0 keeps existing task sign-ins. Additional commands require a compatible workspace, an enabled module and the appropriate permissions. Upgrading the CLI leaves your access unchanged.
+Version 1.5.1 keeps existing task sign-ins. Additional commands require a compatible workspace, an enabled module and the appropriate permissions. Upgrading the CLI leaves your access unchanged.
 
 ## Install
 
-Choose one installation method. The standalone downloads include Python. Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/terramine-desk/tdesk/releases/download/v1.5.0/SHA256SUMS) before running it.
+Choose one installation method. The standalone downloads include Python. Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/SHA256SUMS) before running it.
 
 ### Windows x64
 
-Download [tdesk.exe](https://github.com/terramine-desk/tdesk/releases/download/v1.5.0/tdesk.exe). Open PowerShell in the download folder and check the hash.
+Download [tdesk.exe](https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/tdesk.exe). Open PowerShell in the download folder and check the hash.
 
 ```powershell
 Get-FileHash .\tdesk.exe -Algorithm SHA256
@@ -28,7 +28,7 @@ Use `.\tdesk.exe` in place of `tdesk` in the examples below when running from th
 
 ### Linux x86-64
 
-Download [tdesk-linux-x86_64](https://github.com/terramine-desk/tdesk/releases/download/v1.5.0/tdesk-linux-x86_64) and check the hash in the download directory.
+Download [tdesk-linux-x86_64](https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/tdesk-linux-x86_64) and check the hash in the download directory.
 
 ```sh
 sha256sum tdesk-linux-x86_64
@@ -54,10 +54,10 @@ If Homebrew requests trust, review the [formula](https://github.com/terramine-de
 
 ### Python on Windows, Linux or macOS
 
-With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.5.0).
+With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.5.1).
 
 ```sh
-pipx install https://github.com/terramine-desk/tdesk/releases/download/v1.5.0/tdesk-1.5.0-py3-none-any.whl
+pipx install https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/tdesk-1.5.1-py3-none-any.whl
 ```
 
 ## Sign in and read tasks
@@ -122,7 +122,7 @@ Run `tdesk auth login --help` for all profiles. Leads and quotation requests eac
 
 Use `brew upgrade terramine-desk/tap/tdesk` for Homebrew. For a standalone binary, verify the new download and keep the previous binary until you have checked `tdesk --version` and `tdesk api show crmLifecycleAssign`. For pipx, repeat the wheel installation with `--force`.
 
-To roll back, use the matching [1.4.0 download and checksum](https://github.com/terramine-desk/tdesk/releases/tag/v1.4.0) in a separate directory or Python environment. Both versions use your saved workspace and sign-ins. The older catalog omits newer operations.
+To roll back, use the matching [1.5.0 download and checksum](https://github.com/terramine-desk/tdesk/releases/tag/v1.5.0) in a separate directory or Python environment. Both versions use your saved workspace and sign-ins. The older catalog omits newer operations.
 
 ## Inspect REST operations
 
@@ -137,6 +137,18 @@ The first two examples work offline. The last checks which new operations the wo
 ## Find a website handoff
 
 Set `DESK_URL` to your workspace HTTPS origin without a trailing slash. Sign in with `tdesk login "$DESK_URL/mcp" --office` for conversation reads. Run `tdesk inbox list website --view needs --profile mcp --origin "$DESK_URL"` and select the matching peer. See [Inbox access and approval](API.md) for search, conversation links, media, drafts and writes. Existing metadata connections keep their original permissions.
+
+## Find a Telegram or WeChat handoff
+
+For a company bot or service account, set `DESK_URL` to your workspace HTTPS origin. Choose only the read permissions you need.
+
+```sh
+tdesk auth login "$DESK_URL" --channels --scope telegram:conversations --scope wechat:conversations
+tdesk inbox channel-list telegram --origin "$DESK_URL" --view needs
+tdesk inbox channel-search wechat --origin "$DESK_URL" --q handoff --view needs
+```
+
+See [company conversations](API.md#telegram-and-wechat-company-conversations) for history, media, reply approval and Telegram Autopilot. A fresh channel sign-in replaces the local channel session. Finish any pending approvals first.
 
 ## Sign out
 

@@ -2,7 +2,7 @@
 
 The installed task commands keep their normal MCP sign-in and saved workspace. Continue using `tdesk task` for everyday task work, including moving a task to Trash. Task and project deletion use MCP. For empty work projects, see [project deletion and safe retries](https://docs.terraminedesk.ai/docs/agents.html#move-an-empty-work-project-to-trash) and [commands for project members, archive, time, reminders and task files](https://docs.terraminedesk.ai/docs/agents.html#manage-projects-time-reminders-and-task-files). Over REST, the `work` profile needs a partner token with the matching grant, such as `work-projects-manage`.
 
-This guide describes tdesk 1.5.0. Check `tdesk --version` and `tdesk api list` before using the examples.
+This guide describes tdesk 1.5.1. Check `tdesk --version` and `tdesk api list` before using the examples.
 
 ## Find and act on an Inbox conversation
 
@@ -31,13 +31,13 @@ For Cloud service keys, `messages` and `view --history` require approval for pag
 | `autopilot CHANNEL PEER on` or `off` | `setAutopilotInbox{Channel}` | `inbox:write` |
 | `draft email PEER` | `draftOfficeEmailReply` | `inbox:read` and `inbox:draft` |
 
-To follow all channels at once on a Cloud workspace that advertises it, use the CLI to call `listInboxChanges`. There is no native `inbox` command, partner profile or MCP tool for it. The key needs `inbox:changes`, `inbox:read` and paged history. Save the returned `cursor` yourself and see the [rebuild rules](https://docs.terraminedesk.ai/docs/quickstart.html#follow-all-office-inbox-changes-hosted).
+To follow the Office channels at once on a Cloud workspace that advertises it, use the CLI to call `listInboxChanges`. There is no native `inbox` command, partner profile or MCP tool for it. The key needs `inbox:changes`, `inbox:read` and paged history. Save the returned `cursor` yourself and see the [rebuild rules](https://docs.terraminedesk.ai/docs/quickstart.html#follow-all-office-inbox-changes-hosted).
 
 ```sh
 tdesk api call listInboxChanges --profile service --origin "$TDESK_SERVICE_ORIGIN" --query limit=100
 ```
 
-The five channel names are `website`, `email`, `whatsapp`, `instagram` and `messenger`. Use `api list` for exact operation ID capitalization. Telegram and WeChat are unavailable. For list, detail and history, the default `office` profile uses `DESK_PARTNER_TOKEN` with per-channel `office:read` and `DESK_PARTNER_ORIGIN` matching the saved Inbox workspace. The saved `inbox:metadata` session alone supports only `channels`. The `own` profile also supports reads. Use `api call --contract own --profile own` for other self-hosted operations.
+The five Office channel names are `website`, `email`, `whatsapp`, `instagram` and `messenger`. Use `api list` for exact operation ID capitalization. For Telegram and WeChat, use the [separate channel commands](#telegram-and-wechat-company-conversations). For list, detail and history, the default `office` profile uses `DESK_PARTNER_TOKEN` with per-channel `office:read` and `DESK_PARTNER_ORIGIN` matching the saved Inbox workspace. The saved `inbox:metadata` session alone supports only `channels`. The `own` profile also supports reads. Use `api call --contract own --profile own` for other self-hosted operations.
 
 Media and native writes require `--origin "$TDESK_SERVICE_ORIGIN"`. Media accepts an attachment ID for email and website or a message ID for social channels. Choose a new local file in a private directory. The CLI ignores remote filenames, limits downloads to 8 MiB and never opens files. Treat even a recognized media type as untrusted.
 
@@ -82,6 +82,106 @@ tdesk api call handoffInboxMessenger --path "peer=$PEER" --body takeover.json --
 ```
 
 Keep the `request_id` in the file. After an uncertain result, check the saved state before repeating the command with the same file, request ID and credential. These operations do not accept `--key`. See [queued replies, rules and resume](https://docs.terraminedesk.ai/docs/quickstart.html#route-pause-and-take-over-automatic-replies).
+
+## Telegram and WeChat company conversations
+
+These commands require tdesk 1.5.1 and a hosted workspace with the relevant channel enabled. Existing sign-ins gain no additional permissions.
+
+Set `DESK_URL` to the exact HTTPS workspace origin in Admin → Integrations.
+Use a separate `--channels` sign-in for the company Telegram bot or WeChat
+service account. Select each permission explicitly. This example requests
+read access to both and approved replies to Telegram. Omit `telegram:reply`
+for a reader. Add `telegram:media`, `telegram:handoff`, `wechat:media` or
+`wechat:reply` only where needed. A new login replaces this local channel
+session. Complete pending approvals with the original grant first.
+
+```sh
+tdesk auth login "$DESK_URL" --channels --scope telegram:conversations \
+  --scope wechat:conversations --scope telegram:reply
+tdesk auth status --channels
+tdesk tools --channels
+tdesk doctor --channels --expect-origin "$DESK_URL" --require sendTelegramReply
+tdesk work show prepareTelegramReply --origin "$DESK_URL"
+```
+
+List, search, summary and message history use opaque references
+from the same account. Search matches stored message text. `needs` selects conversations whose
+latest message is inbound. `bot` is Telegram only.
+
+```sh
+tdesk inbox channel-list telegram --origin "$DESK_URL" --view needs
+tdesk inbox channel-search wechat --origin "$DESK_URL" --q handoff --view needs
+tdesk inbox channel-view telegram --origin "$DESK_URL" --ref "$REF"
+tdesk inbox channel-messages telegram --origin "$DESK_URL" --ref "$REF" --limit 20 --offset 0
+# With telegram:media selected at login
+tdesk inbox channel-media telegram --origin "$DESK_URL" --ref "$REF" --message-id "$MESSAGE_ID"
+```
+
+Media requires the channel's `:media` permission alongside `:conversations`.
+The response contains a bounded base64 chunk, name, MIME type, size, hash and
+`next_offset`. Chunks contain up to 24 KiB. The source limit is 20,000,000 bytes for Telegram and 10,000,000 for WeChat.
+Follow the returned offset and verify the full SHA-256. Treat files as untrusted.
+HTTP 400 means an invalid range, 404 means no eligible inbound attachment, 410
+means the content is unavailable, and 503 indicates a transient fetch or storage
+failure. Never substitute a filename or provider URL.
+
+Approval expires five minutes after preparation. Submit with more than 30
+seconds left so that the worker can recheck it before dispatch. A preview
+that returns `unknown` is for human reconciliation only. It cannot send.
+Account rotation invalidates old references. Personal Telegram conversations
+remain excluded.
+
+Replies require the channel's `:reply` permission alongside `:conversations`.
+Preparation sends nothing. Give its approval URL to the signed-in person for
+exact review in Desk. Never open or approve it for them. Dispatch rechecks current
+permissions, sender account, conversation and approval. Use separate UUIDs for
+preparation and dispatch. A UUID identifies one exact operation.
+
+```sh
+tdesk inbox channel-preview-reply telegram --origin "$DESK_URL" --ref "$REF" \
+  --text-file reply.txt --key "$PREPARE_UUID" --yes
+tdesk inbox channel-send-approved telegram --origin "$DESK_URL" \
+  --preview-id "$PREVIEW_ID" --key "$SEND_UUID" --yes
+tdesk inbox channel-reply-status telegram --origin "$DESK_URL" --preview-id "$PREVIEW_ID"
+```
+
+The CLI converts CRLF to LF and removes final line breaks from reply text files.
+Send REST and MCP reply text without surrounding whitespace.
+A Telegram reply turns off Autopilot in that conversation.
+Telegram permits 4000 characters of text or one attachment up to 32768 bytes
+with a caption up to 1024 characters. Add `--attachment FILE --mime TYPE` during
+preparation. WeChat permits 2000 characters of text or one JPEG, PNG or GIF picture
+up to 32768 bytes, within its current reply window. Text and picture cannot be
+combined there. The filename, MIME type, bytes and recipient form part of review.
+After an uncertain send, check status and reconcile the provider record. Do not
+repeat the action or replace its UUID. The signed-in person can reopen the original approval URL to reconcile an unknown reply without resending. CLI requests are never automatically retried.
+
+Telegram alone supports an approved per-conversation Autopilot change with the
+additional `telegram:handoff` permission.
+
+```sh
+tdesk inbox channel-preview-autopilot telegram off --origin "$DESK_URL" \
+  --ref "$REF" --key "$PREPARE_UUID" --yes
+tdesk inbox channel-apply-autopilot telegram --origin "$DESK_URL" \
+  --preview-id "$PREVIEW_ID" --key "$APPLY_UUID" --yes
+```
+
+Check Autopilot through `channel-view` or Desk after an uncertain change.
+
+The equivalent `tdesk work show` and `tdesk work action` commands use exact tool
+names, `--input` JSON without `request_id`, and `--key UUID --yes` for writes.
+Generic `tdesk api call --contract hosted --profile work` offers the matching REST
+operations. Supply the UUID with `--key` as `Idempotency-Key`. Both transports
+require the same explicit scopes and current account checks. Existing connections,
+key rotation and OAuth refresh gain no new grants.
+
+For direct REST calls use `TDESK_WORK_TOKEN` and `TDESK_WORK_ORIGIN` for the
+same workspace. Choose the exact partner profile for each action. Basic reads
+use `work-telegram-conversations` or `work-wechat-conversations`. Media uses
+`work-telegram-media` or `work-wechat-media`. Reply preview, dispatch and
+status use `work-telegram-reply` or `work-wechat-reply`. Telegram Autopilot
+uses `work-telegram-handoff`. Never switch the grant between preparation,
+approval and dispatch.
 
 ## Find a handoff with Office MCP
 
@@ -218,7 +318,7 @@ Run `tdesk api list` for the offline catalog. Use `--contract own` for self-host
 
 | Contract | Entries | Restrictions |
 | --- | ---: | --- |
-| Hosted | 399 | Seven Portal entries require a browser. The server disables FedEx booking and cancellation pending verification. |
+| Hosted | 415 | Seven Portal entries require a browser. The server disables FedEx booking and cancellation pending verification. |
 | Self-hosted | 62 | One incoming automation hook is reference-only. |
 | Console | 2 | Both require a browser. |
 

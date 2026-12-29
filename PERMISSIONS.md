@@ -1,4 +1,4 @@
-# CLI permissions for 1.5.0
+# CLI permissions for 1.5.1
 
 Use `tdesk api show OPERATION --contract CONTRACT` for the request schema and any additional conditions. Check the [caller guide](API.md#select-one-caller) before using a credential. Each row describes one profile. When two profiles appear for the same operation, choose one and use only its credentials. Scopes in the same row are required together. An empty field grants no authority. The server still checks the current origin, customer or seat, key options, roles, plan, module settings and any required action approval.
 
@@ -205,11 +205,17 @@ Browser and reference entries are for inspection only. Sandbox operations use sy
 | `getTask` | GET | work | `tasks:read` | Scoped |
 | `getTaskPlan` | GET | work | `tasks:read`, `tasks:plan` | Scoped |
 | `getTaxReturn` | GET | service | `accounting:read` | Scoped |
+| `getTelegramConversation` | GET | work | `telegram:conversations` | Scoped |
+| `getTelegramMedia` | GET | work | `telegram:conversations`, `telegram:media` | Scoped |
+| `getTelegramReplyStatus` | GET | work | `telegram:conversations`, `telegram:reply` | Scoped |
 | `getTrialBalance` | GET | service | `accounting:read` | Scoped |
 | `getWebsiteContent` | GET | work | `website:read`, `website:content` | Scoped |
 | `getWebsiteDraft` | GET | work | `website:read` | Scoped |
 | `getWebsitePublicationRequest` | GET | work | `website:read`, `website:request` | Scoped |
 | `getWebsiteRevision` | GET | work | `website:read`, `website:content` | Scoped |
+| `getWeChatConversation` | GET | work | `wechat:conversations` | Scoped |
+| `getWeChatMedia` | GET | work | `wechat:conversations`, `wechat:media` | Scoped |
+| `getWeChatReplyStatus` | GET | work | `wechat:conversations`, `wechat:reply` | Scoped |
 | `getWorkspaceCapabilities` | GET | work | `workspace:read` | Scoped |
 | `getWorkspaceSeat` | GET | work | `workspace:read`, `workspace:manage` | Scoped |
 | `getWorkspaceSettings` | GET | work | `workspace:settings` | Scoped |
@@ -312,9 +318,13 @@ Browser and reference entries are for inspection only. Sandbox operations use sy
 | `listTaskEvents` | GET | work | `tasks:read` | Scoped |
 | `listTaskFiles` | GET | work | `tasks:read`, `tasks:files` | Scoped |
 | `listTasks` | GET | work | `tasks:read` | Scoped |
+| `listTelegramConversations` | GET | work | `telegram:conversations` | Scoped |
+| `listTelegramMessages` | GET | work | `telegram:conversations` | Scoped |
 | `listWebsiteRevisions` | GET | work | `website:read`, `website:content` | Scoped |
 | `listWebsiteSites` | GET | work | `website:read` | Scoped |
 | `listWebsiteWidgets` | GET | work | `channels:read` | Scoped |
+| `listWeChatConversations` | GET | work | `wechat:conversations` | Scoped |
+| `listWeChatMessages` | GET | work | `wechat:conversations` | Scoped |
 | `listWorkspaceAdministrationEvents` | GET | work | `workspace:read`, `workspace:manage` | Scoped |
 | `listWorkspaceConnections` | GET | work | `workspace:connections` | Scoped |
 | `listWorkspaceInvitations` | GET | work | `workspace:read`, `workspace:manage` | Scoped |
@@ -326,6 +336,9 @@ Browser and reference entries are for inspection only. Sandbox operations use sy
 | `matchBankLine` | POST | service | `reconciliation:write` | Scoped |
 | `postBankLine` | POST | service | `reconciliation:write` | Scoped |
 | `preflightWebsite` | GET | work | `website:read` | Scoped |
+| `prepareTelegramAutopilot` | POST | work | `telegram:conversations`, `telegram:handoff` | Scoped |
+| `prepareTelegramReply` | POST | work | `telegram:conversations`, `telegram:reply` | Scoped |
+| `prepareWeChatReply` | POST | work | `wechat:conversations`, `wechat:reply` | Scoped |
 | `previewOutreachCampaign` | GET | service | `outreach:read` | Scoped |
 | `previewReplyDraft` | POST | service | `inbox-drafts:write`, `inbox:read` | Scoped |
 | `publishListing` | POST | work | `listings:read`, `listings:publish` | Scoped |
@@ -384,6 +397,8 @@ Browser and reference entries are for inspection only. Sandbox operations use sy
 | `sendInboxWebsite` | POST | service | `inbox:write` | Scoped |
 | `sendInboxWhatsApp` | POST | service | `inbox:write` | Scoped |
 | `sendReplyDraft` | POST | service | `inbox-drafts:send`, `inbox-drafts:write`, `inbox:read` | Scoped |
+| `sendTelegramReply` | POST | work | `telegram:conversations`, `telegram:reply` | Scoped |
+| `sendWeChatReply` | POST | work | `wechat:conversations`, `wechat:reply` | Scoped |
 | `setAutopilotInboxEmail` | POST | service | `inbox:write` | Scoped |
 | `setAutopilotInboxInstagram` | POST | service | `inbox:write` | Scoped |
 | `setAutopilotInboxMessenger` | POST | service | `inbox:write` | Scoped |
@@ -399,6 +414,7 @@ Browser and reference entries are for inspection only. Sandbox operations use sy
 | `setInboxWhatsAppRules` | PUT | service | `inbox:rules` | Scoped |
 | `setOutreachConsent` | PUT | service | `outreach:read`, `outreach:consent` | Scoped |
 | `setProjectMember` | POST | work | `tasks:read`, `projects:manage` | Scoped |
+| `setTelegramAutopilot` | POST | work | `telegram:conversations`, `telegram:handoff` | Scoped |
 | `setWorkspaceSeatRole` | POST | work | `workspace:read`, `workspace:manage` | Scoped |
 | `settleErpCourierBooking` | POST | service | `couriers:book`, `orders:read` | Scoped |
 | `submitCrmBulkJob` | POST | service | `bulk:run` | Scoped |

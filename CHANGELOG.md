@@ -1,3 +1,9 @@
+# Terramine Desk CLI 1.5.1
+
+- Find, search and read company Telegram and WeChat conversations, including history and permitted media. The hosted catalog now contains 415 operations.
+- Prepare replies, send after approval in Desk and check delivery status. Telegram also supports approved Autopilot changes. Reconcile uncertain sends before taking any further action.
+- Use `tdesk auth login --channels` with explicit scopes. Upgrading leaves existing sign-ins and grants unchanged.
+
 # Terramine Desk CLI 1.5.0
 
 - Inspect all 399 hosted operations, 62 self-hosted operations and two Console entries offline.

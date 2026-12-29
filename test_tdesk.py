@@ -65,7 +65,7 @@ class SessionTests(unittest.TestCase):
                     self.assertEqual(row["path"], route["path"])
                     entries.append(row)
             self.assertEqual({name: len(tdesk.run_api("list", name)) for name in tdesk.API_CONTRACTS},
-                             {"hosted": 399, "own": 62, "console": 2})
+                             {"hosted": 415, "own": 62, "console": 2})
             self.assertEqual(sum(bool(r.get("reference_only")) for r in entries), 1)
             self.assertEqual({r["path"] for r in entries if r.get("provider_available") is False},
                              {tdesk.API_ROUTES[name][1] for name in ("bookErpCourier", "cancelErpCourierBooking")})
@@ -80,6 +80,23 @@ class SessionTests(unittest.TestCase):
                 tdesk.run_api("call", "hosted", "updateTask", profile="work")
         with patch.object(tdesk, "api_discover", return_value={"paths": {}}):
             self.assertEqual(tdesk.run_api("list", "hosted", origin=self.session["origin"]), {})
+
+    def test_company_channels(self):
+        for channel, title in (("telegram", "Telegram"), ("wechat", "WeChat")):
+            with patch.object(tdesk, "work_action", return_value={}) as work:
+                tdesk.run(["inbox", "channel-search", channel, "--origin", self.session["origin"],
+                           "--q", "handoff", "--view", "needs"])
+                args = work.call_args.args[0]
+                self.assertEqual(args["operation"], f"list{title}Conversations")
+                self.assertEqual(args["input"]["q"], "handoff")
+                self.assertEqual(args["input"]["view"], "needs")
+                self.assertFalse(args["yes"])
+            for verb in ("prepare", "send"):
+                self.assertEqual(tdesk.CHANNEL_TOOLS[f"{verb}{title}Reply"],
+                                 {channel + ":conversations", channel + ":reply"})
+        self.assertNotIn("setWeChatAutopilot", tdesk.CHANNEL_TOOLS)
+        self.assertEqual(tdesk.CHANNEL_TOOLS["setTelegramAutopilot"],
+                         {"telegram:conversations", "telegram:handoff"})
 
     def test_release_metadata(self):
         metadata = Path(__file__).with_name("pyproject.toml").read_text(encoding="utf-8")

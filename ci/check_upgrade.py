@@ -6,9 +6,9 @@ import subprocess
 import sys
 import tempfile
 
-PREVIOUS = "1.4.0"
-CANDIDATE = "1.5.0"
-PREVIOUS_SHA256 = "b3f13ee22d6254e4f5a04ab5eec51c73c597998989f555bc1a2710206faa96d7"
+PREVIOUS = "1.5.0"
+CANDIDATE = "1.5.1"
+PREVIOUS_SHA256 = "6d92be673eafbccdcdef5bc9d0665d1f9b913cf0b4038ea3057f8f0068e3ee8d"
 
 CHECK = """
 from pathlib import Path
@@ -20,7 +20,7 @@ import tdesk
 version, step = sys.argv[1:]
 assert Path(tdesk.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
 assert tdesk.CLIENT_VERSION == version
-expected = (109, 33, 2) if version == "1.4.0" else (399, 62, 2)
+expected = (399, 62, 2) if version == "1.5.0" else (415, 62, 2)
 session = dict(origin="https://desk.example.test", token="synthetic-key", refresh="synthetic-refresh",
                expires=2000000000, scope="tasks:read offline_access")
 with patch.object(tdesk, "api_http", side_effect=AssertionError("unexpected network")):
