@@ -1,3 +1,9 @@
+# Terramine Desk CLI 1.5.2
+
+- See **Connected to Desk**, **Access declined** or **Connection failed** in the browser after sign-in. Each page tells you when you can close the tab.
+- The CLI confirms a connection only after it validates your access and saves the session. If sign-in fails, check your terminal for details.
+- The pages work in light and dark mode without external requests. Existing sign-ins, commands and permissions stay the same.
+
 # Terramine Desk CLI 1.5.1
 
 - Find, search and read company Telegram and WeChat conversations, including history and permitted media. The hosted catalog now contains 415 operations.

@@ -2,7 +2,7 @@
 
 The installed task commands keep their normal MCP sign-in and saved workspace. Continue using `tdesk task` for everyday task work, including moving a task to Trash. Task and project deletion use MCP. For empty work projects, see [project deletion and safe retries](https://docs.terraminedesk.ai/docs/agents.html#move-an-empty-work-project-to-trash) and [commands for project members, archive, time, reminders and task files](https://docs.terraminedesk.ai/docs/agents.html#manage-projects-time-reminders-and-task-files). Over REST, the `work` profile needs a partner token with the matching grant, such as `work-projects-manage`.
 
-This guide describes tdesk 1.5.1. Check `tdesk --version` and `tdesk api list` before using the examples.
+This guide describes tdesk 1.5.2. Check `tdesk --version` and `tdesk api list` before using the examples.
 
 ## Find and act on an Inbox conversation
 
@@ -85,7 +85,7 @@ Keep the `request_id` in the file. After an uncertain result, check the saved st
 
 ## Telegram and WeChat company conversations
 
-These commands require tdesk 1.5.1 and a hosted workspace with the relevant channel enabled. Existing sign-ins gain no additional permissions.
+These commands require tdesk 1.5.1 or later and a hosted workspace with the relevant channel enabled. Existing sign-ins gain no additional permissions.
 
 Set `DESK_URL` to the exact HTTPS workspace origin in Admin → Integrations.
 Use a separate `--channels` sign-in for the company Telegram bot or WeChat

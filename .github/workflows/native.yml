@@ -32,19 +32,19 @@ jobs:
         run: |
           python -m unittest -v
           python -m pip wheel --no-deps --wheel-dir wheels .
-          python -m pip install --no-index --no-deps wheels/tdesk-1.5.1-py3-none-any.whl
+          python -m pip install --no-index --no-deps wheels/tdesk-1.5.2-py3-none-any.whl
           python -m pip install pyinstaller==6.22.3
-          tdesk --version | tr -d '\r' | grep -Fx 'tdesk 1.5.1'
+          tdesk --version | tr -d '\r' | grep -Fx 'tdesk 1.5.2'
           tdesk task --help
           tdesk project create --help
           tdesk api show updateTask
           tdesk inbox channel-list --help
           tdesk api show sendWeChatReply
-      - name: Verify upgrade, rollback and restoration with the published 1.5.0 wheel
+      - name: Verify upgrade, rollback and restoration with the published 1.5.1 wheel
         run: |
           curl --proto '=https' --proto-redir '=https' --fail --location --retry 2 \
-            https://github.com/terramine-desk/tdesk/releases/download/v1.5.0/tdesk-1.5.0-py3-none-any.whl \
-            --output wheels/tdesk-1.5.0-py3-none-any.whl
+            https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/tdesk-1.5.1-py3-none-any.whl \
+            --output wheels/tdesk-1.5.1-py3-none-any.whl
           python ci/check_upgrade.py wheels
       - name: Build a standalone executable
         run: |
@@ -59,7 +59,7 @@ jobs:
         working-directory: release
         run: |
           exe=./${{ matrix.target }}
-          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.5.1'
+          "$exe" --version | tr -d '\r' | grep -Fx 'tdesk 1.5.2'
           "$exe" task --help | grep 'List tasks'
           "$exe" project create --help | grep -F -- '--project-key'
           "$exe" inbox search --help | grep -F -- '--view'
