@@ -1,4 +1,6 @@
-"""Cross-platform session and command checks using synthetic data and no network."""
+"""Cross-platform session and command checks using synthetic data and no external network."""
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,7 @@ import tempfile
 import time
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import tdesk
 
@@ -24,6 +27,55 @@ class SessionTests(unittest.TestCase):
         self.session = {"origin": "https://desk.example.test", "expires": time.time() + 3600,
                         "token": "synthetic-token", "refresh": "synthetic-refresh",
                         "scope": "tasks:read tasks:write offline_access"}
+
+    def fake_authorization(self, session):
+        def authorize(*args, save, **kwargs):
+            save(session)
+            return session
+        return patch.object(tdesk, "authorize", side_effect=authorize)
+
+    def test_browser_sign_in_outcomes(self):
+        def post(base, path, body, **kwargs):
+            if path == "/oauth/register":
+                return {"client_id": "test-client"}
+            self.assertEqual(path, "/oauth/token")
+            if outcome == "failed":
+                raise tdesk.DeskError("synthetic-exchange-error", "auth")
+            return {"scope": "tasks:read offline_access", "expires_in": 600,
+                    "access_token": "synthetic-token", "refresh_token": "synthetic-refresh"}
+
+        def browser(link):
+            fields = parse_qs(urlsplit(link).query)
+            redirect = urlsplit(fields["redirect_uri"][0])
+            params = {"state": fields["state"][0], "iss": self.session["origin"]}
+            params.update({"error": "access_denied"} if outcome == "denied" else {"code": "synthetic-code"})
+            conn = HTTPConnection(redirect.netloc, timeout=10)
+            try:
+                conn.request("GET", redirect.path + "?" + urlencode(params))
+                response = conn.getresponse()
+                page = response.read().decode()
+                self.assertEqual(response.getheader("Cache-Control"), "no-store")
+                self.assertEqual(response.getheader("Referrer-Policy"), "no-referrer")
+                self.assertIn(f"<h1>{title}</h1>", page)
+                self.assertIn("You can close this tab", page)
+                self.assertNotIn("synthetic-", page)
+                self.assertNotIn(params["state"], page)
+                self.assertEqual((self.directory / "session.json").exists(), outcome == "allowed")
+            finally:
+                conn.close()
+
+        for outcome, title in (("denied", "Access declined"), ("failed", "Connection failed"),
+                               ("allowed", "Connected to Desk")):
+            with self.subTest(outcome=outcome), ThreadPoolExecutor(max_workers=1) as pool:
+                visits = []
+                with patch.object(tdesk, "post", side_effect=post), patch.object(
+                        tdesk, "show_login", side_effect=lambda link: visits.append(pool.submit(browser, link))):
+                    if outcome == "allowed":
+                        tdesk.credentials("login", self.session["origin"])
+                    else:
+                        with self.assertRaises(tdesk.DeskError):
+                            tdesk.credentials("login", self.session["origin"])
+                    visits[0].result(timeout=10)
 
     def test_create_project_requires_separate_permission(self):
         argv = ["project", "create", "--name", "App launch", "-p", "APP", "--private", "--key", "retry-abc"]
@@ -43,7 +95,7 @@ class SessionTests(unittest.TestCase):
         for grant, profile in tdesk.GRANTS.items():
             session = dict(self.session, scope=profile["read"] + " offline_access", token="synthetic-" + grant)
             profiles[grant] = session
-            with patch.object(tdesk, "authorize", return_value=session):
+            with self.fake_authorization(session):
                 tdesk.credentials("login", session["origin"], grant=grant)
         for grant, profile in tdesk.GRANTS.items():
             saved = self.directory / profile["file"]
@@ -112,7 +164,7 @@ class SessionTests(unittest.TestCase):
                         tdesk.run_api("call", "hosted", name, profile=info["profiles"][0])
 
     def test_round_trip_restart_and_logout(self):
-        with patch.object(tdesk, "authorize", return_value=self.session):
+        with self.fake_authorization(self.session):
             tdesk.credentials("login", self.session["origin"])
         path = self.directory / "session.json"
         if os.name == "nt":

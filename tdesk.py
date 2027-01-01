@@ -8,6 +8,7 @@ import base64
 from datetime import datetime
 import errno
 import hashlib
+from html import escape
 import http.client
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -25,7 +26,7 @@ from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from uuid import UUID, uuid4
 import shutil
 
-CLIENT_VERSION = "1.5.1"
+CLIENT_VERSION = "1.5.2"
 
 VERSION = "2025-11-25"
 TOOLS = {"list": "listTasks", "get": "getTask", "create": "createTask",
@@ -804,30 +805,191 @@ def show_login(link):
     print(link, file=sys.stderr, flush=True)
 
 
-def authorize(base, write, grant="tasks", *, create_projects=False, delete_projects=False, extra_scopes=()):
+# Keep the loopback page self-contained in the single-file CLI. The wordmark
+# uses the Terramine paths from website-tech-kit/kit/terramine-tech-on-dark.svg.
+def callback_page(base, outcome):
+    if outcome == "connected":
+        title = "Connected to Desk"
+        message = "You can close this tab and return to your terminal."
+        mark = """<path d="M92 40l13 13 27-27" stroke-width="4.6" stroke-linejoin="round"/>
+          <path class="spark" stroke-width="2.7" d="M98 27l-5-5m14 1v-7m17 37 5 5m-14-1v7"/>"""
+    elif outcome == "declined":
+        title = "Access declined"
+        message = "You can close this tab."
+        mark = """<circle cx="112" cy="40" r="20" stroke-width="3.5"/>
+          <path stroke-width="3.5" d="M103 40h18"/>"""
+    else:
+        title = "Connection failed"
+        message = "You can close this tab. Check your terminal for details and try again."
+        mark = """<path d="M108 20Q112 13 116 20L136 55Q139 61 131 61H93Q85 61 88 55Z"
+            stroke-width="3.2" stroke-linejoin="round"/>
+          <path class="spark" d="M112 32v12m0 8v.2" stroke-width="4"/>"""
+    reason = '<p class="reason">The CLI didn’t connect to this workspace.</p>' if outcome == "declined" else ""
+    workspace = escape(urlsplit(base).netloc)
+    workspace_line = f"""<div class="workspace">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>
+      </svg>
+      <span>{workspace}</span>
+    </div>""" if workspace else ""
+    style = """
+* { box-sizing:border-box }
+body {
+  margin:0; display:grid; place-items:center; min-height:100vh; min-height:100svh;
+  padding:clamp(18px,5vh,60px) 16px; background:#f4f5ef; color:#20332d;
+  font:16px/1.5 Geist,-apple-system,system-ui,"Segoe UI",sans-serif;
+  --line:#dfe5df; --muted:#59685f; --accent:#255842;
+}
+main { width:min(100%,464px); min-width:0; text-align:center }
+header { display:flex; align-items:center; justify-content:center; gap:10px; padding-bottom:28px }
+header svg { width:145px; color:#181c20 }
+header span {
+  font:600 10px/15px "Geist Mono",ui-monospace,monospace; letter-spacing:2px;
+  padding:2px 6px 2px 8px; border:1px solid #20332d3d; border-radius:4px;
+}
+section {
+  background:#faf9f6; border-radius:16px; padding:clamp(22px,6.8vw,40px); padding-bottom:30px;
+  box-shadow:0 2px 4px #0e322009,0 12px 40px #0e322011;
+}
+.signal { display:block; margin:0 auto 20px; color:var(--accent); max-width:100%; height:auto }
+.spark { stroke:#b27625 }
+h1 { margin:0 0 9px; font-size:clamp(23px,5.6vw,28px); font-weight:600; line-height:1.24; letter-spacing:-.035em }
+.workspace {
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  color:var(--muted); font-size:14px; line-height:1.55; overflow-wrap:anywhere;
+}
+.workspace svg { flex:none }
+p { margin:0 auto; max-width:32ch; line-height:1.55; text-wrap:balance }
+.reason { margin-top:14px; font-size:15px; color:var(--muted) }
+footer { border-top:1px solid var(--line); padding-top:23px; margin-top:26px }
+@media (prefers-color-scheme:dark) {
+  body { color-scheme:dark; background:#151718; color:#f3f3ef; --line:#373c3e; --muted:#b0b7b5; --accent:#f3f3ef }
+  header svg { color:white }
+  header span { border-color:#515859; color:var(--muted) }
+  section { background:#202325; box-shadow:inset 0 0 0 1px var(--line) }
+  .spark { stroke:#ffb719 }
+}
+@media (max-height:520px) {
+  header { padding-bottom:16px }
+  section { padding-block:20px }
+  .signal { height:54px; margin-bottom:10px }
+  footer { margin-top:16px; padding-top:16px }
+}
+@media (forced-colors:active) { section { border:1px solid CanvasText } }
+"""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · Terramine Desk</title>
+<style>{style}</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="0 0 962 89" fill="currentColor" fill-rule="evenodd" role="img" aria-label="Terramine">
+      <path transform="translate(0)" d="M0 0H98L92 22H62V89H35V22H0Z"/>
+      <path transform="translate(115)" d="M0 0H85L79 21H27V34H81L75 54H27V68H84V89H0Z"/>
+      <path transform="translate(220)" d="M0 0H63Q93 0 93 23V37Q93 54 74 58L96 89H65L46 59H27V89H0ZM27 21V39H58Q66 39 66 31V29Q66 21 58 21Z"/>
+      <path transform="translate(335)" d="M0 0H63Q93 0 93 23V37Q93 54 74 58L96 89H65L46 59H27V89H0ZM27 21V39H58Q66 39 66 31V29Q66 21 58 21Z"/>
+      <path fill="#f9a900" transform="translate(445)" d="M0 89L37 0H68L105 89H76L52.5 30L29 89Z"/>
+      <path transform="translate(566)" d="M0 0H31L58 47L85 0H116V89H89V40L66 79H50L27 40V89H0Z"/>
+      <path transform="translate(707)" d="M0 0H27V89H0Z"/>
+      <path transform="translate(757)" d="M0 0H25L70 50V0H97V89H72L27 39V89H0Z"/>
+      <path transform="translate(877)" d="M0 0H85L79 21H27V34H81L75 54H27V68H84V89H0Z"/>
+    </svg>
+    <span>DESK</span>
+  </header>
+  <section>
+    <svg class="signal" width="224" height="80" viewBox="0 0 224 80" fill="none" stroke="currentColor"
+         stroke-linecap="round" aria-hidden="true">
+      <g stroke-opacity=".39" stroke-width="1.5">
+        <path stroke-dasharray="2 5" d="M10 40h8c23 0 19 23 38 23 8 0 14-3 21-10M214 40h-8c-23 0-19-23-38-23-8 0-14 3-21 10"/>
+        <circle cx="7" cy="40" r="3"/><circle cx="217" cy="40" r="3"/>
+      </g>
+      <circle cx="112" cy="40" r="39" fill="currentColor" fill-opacity=".08" stroke="none"/>
+      {mark}
+    </svg>
+    <h1>{title}</h1>
+    {workspace_line}
+    {reason}
+    <footer><p>{message}</p></footer>
+  </section>
+</main>
+</body>
+</html>""".encode("utf-8")
+
+
+def authorize(base, write, grant="tasks", *, save, create_projects=False, delete_projects=False, extra_scopes=()):
     if write and not PROFILES[grant]["write"]:
         raise DeskError("This access profile is read-only and takes no --write.", "usage")
     state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
-    callback = {}
+    session = failure = None
+
+    def finish(fields):
+        codes = fields.get("code", [])
+        if "error" in fields or len(codes) != 1 or not codes[0]:
+            raise DeskError("Desk sign-in failed. Run login again.", "auth")
+        client_session = {"origin": base, "client_id": client}
+        if grant == "channels":
+            client_session["scope"] = scopes
+        try:
+            result = exchange(client_session, grant, grant_type="authorization_code",
+                              code=codes[0], redirect_uri=redirect, code_verifier=verifier)
+        except (TypeError, AttributeError, IndexError, OverflowError):
+            raise DeskError("Desk returned an invalid sign-in. Run login again.", "auth") from None
+        if (not all(isinstance(result[key], str) and result[key].strip() for key in ("token", "refresh"))
+                or not time.time() < result["expires"] < float("inf")):
+            raise DeskError("Desk returned an invalid sign-in. Run login again.", "auth")
+        save(result)
+        return result
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass  # The callback URL contains a one-use code.
 
+        def reply(self, outcome, status=200):
+            body = callback_page(base if status == 200 else "", outcome)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; "
+                                 "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+                self.end_headers()
+                self.wfile.write(body)
+            except OSError:
+                pass  # Closing the browser must not change the CLI result.
+
         def do_GET(self):
+            nonlocal session, failure
             uri = urlsplit(self.path)
-            fields = parse_qs(uri.query)
+            fields = parse_qs(uri.query, keep_blank_values=True)
             if (uri.path != "/callback" or fields.get("state") != [state] or fields.get("iss") != [base]
-                    or self.headers.get("Host") != redirect.split("/")[2]):
-                self.send_error(400)
+                    or self.headers.get_all("Host") != [redirect.split("/")[2]]):
+                self.reply("failed", 400)
+                return  # Keep waiting for the real redirect.
+            if fields.get("error") == ["access_denied"] and "code" not in fields:
+                failure = DeskError("Desk sign-in was declined.", "auth")
+                self.reply("declined")
                 return
-            callback.update(fields)
-            self.send_response(200)
-            self.send_header("Content-Type", "text/plain")
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(b"Return to the terminal to check the connection.")
+
+            # HTTPServer handles this request synchronously. Finish the sign-in
+            # under the session lock before reporting its outcome to the browser.
+            try:
+                session = finish(fields)
+            except Exception as exc:
+                # HTTPServer otherwise swallows handler exceptions and waits for another callback.
+                failure = exc
+                self.reply("failed")
+            else:
+                self.reply("connected")
 
     with HTTPServer(("127.0.0.1", 0), Handler) as server:
         redirect = f"http://127.0.0.1:{server.server_port}/callback"
@@ -864,15 +1026,13 @@ def authorize(base, write, grant="tasks", *, create_projects=False, delete_proje
         print("\nWaiting for approval…  Press Ctrl+C to cancel.", file=sys.stderr, flush=True)
         deadline = time.monotonic() + 300
         server.timeout = 1
-        while not callback and time.monotonic() < deadline:
+        while session is None and failure is None and time.monotonic() < deadline:
             server.handle_request()
-        if len(callback.get("code", [])) != 1 or "error" in callback:
-            raise DeskError("Desk sign-in was declined or timed out.", "auth")
-    session = {"origin": base, "client_id": client}
-    if grant == "channels":
-        session["scope"] = scopes
-    return exchange(session, grant, grant_type="authorization_code",
-                    code=callback["code"][0], redirect_uri=redirect, code_verifier=verifier)
+    if failure is not None:
+        raise failure
+    if session is None:
+        raise DeskError("Desk sign-in timed out.", "auth")
+    return session
 
 
 def validate_profile(scope, grant):
@@ -1018,11 +1178,15 @@ def credentials(action, url=None, write=False, grant="tasks", refresh=True, *, p
                 preference.unlink(missing_ok=True)
             return {"signed_out": True}
         if action == "login" or (prompt and not path.exists() and sys.stdin.isatty()):
+            def save_login(session):
+                if grant == "tasks":
+                    save_private(preference, {"origin": session["origin"]})
+                save_private(path, session)
+
             if grant == "tasks":
                 more = {"extra_scopes": extra_scopes} if extra_scopes else {}
-                session = authorize(workspace(url, directory), write, create_projects=create_projects,
-                                    delete_projects=delete_projects, **more)
-                save_private(preference, {"origin": session["origin"]})
+                return authorize(workspace(url, directory), write, save=save_login, create_projects=create_projects,
+                                 delete_projects=delete_projects, **more)
             else:
                 if not url:
                     raise DeskError("Supply the workspace URL for this profile.", "usage")
@@ -1037,9 +1201,9 @@ def credentials(action, url=None, write=False, grant="tasks", refresh=True, *, p
                     if path.exists():
                         print("This replaces the saved channel sign-in. Earlier grants remain active in Desk "
                               "unless revoked. Finish pending actions first.", file=sys.stderr)
-                    session = authorize(base, write, grant, extra_scopes=sorted(set(extra_scopes)))
+                    return authorize(base, write, grant, save=save_login, extra_scopes=sorted(set(extra_scopes)))
                 else:
-                    session = authorize(origin(url), write, grant)
+                    return authorize(origin(url), write, grant, save=save_login)
         else:
             if not path.exists():
                 if grant == "tasks":

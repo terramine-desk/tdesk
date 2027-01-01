@@ -2,15 +2,15 @@
 
 Use [Terramine Desk](https://terraminedesk.ai/) from Windows, Linux or macOS. Manage tasks and projects, check which tools your workspace offers and inspect REST operations. A workspace administrator must enable AI assistants for MCP commands. REST commands use separate integration credentials.
 
-Version 1.5.1 keeps existing task sign-ins. Additional commands require a compatible workspace, an enabled module and the appropriate permissions. Upgrading the CLI leaves your access unchanged.
+Version 1.5.2 keeps existing task sign-ins. Additional commands require a compatible workspace, an enabled module and the appropriate permissions. Upgrading the CLI leaves your access unchanged.
 
 ## Install
 
-Choose one installation method. The standalone downloads include Python. Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/SHA256SUMS) before running it.
+Choose one installation method. The standalone downloads include Python. Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/terramine-desk/tdesk/releases/download/v1.5.2/SHA256SUMS) before running it.
 
 ### Windows x64
 
-Download [tdesk.exe](https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/tdesk.exe). Open PowerShell in the download folder and check the hash.
+Download [tdesk.exe](https://github.com/terramine-desk/tdesk/releases/download/v1.5.2/tdesk.exe). Open PowerShell in the download folder and check the hash.
 
 ```powershell
 Get-FileHash .\tdesk.exe -Algorithm SHA256
@@ -28,7 +28,7 @@ Use `.\tdesk.exe` in place of `tdesk` in the examples below when running from th
 
 ### Linux x86-64
 
-Download [tdesk-linux-x86_64](https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/tdesk-linux-x86_64) and check the hash in the download directory.
+Download [tdesk-linux-x86_64](https://github.com/terramine-desk/tdesk/releases/download/v1.5.2/tdesk-linux-x86_64) and check the hash in the download directory.
 
 ```sh
 sha256sum tdesk-linux-x86_64
@@ -54,10 +54,10 @@ If Homebrew requests trust, review the [formula](https://github.com/terramine-de
 
 ### Python on Windows, Linux or macOS
 
-With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.5.1).
+With Python 3.10 or later and [pipx](https://pipx.pypa.io/), install the wheel from the [official release](https://github.com/terramine-desk/tdesk/releases/tag/v1.5.2).
 
 ```sh
-pipx install https://github.com/terramine-desk/tdesk/releases/download/v1.5.1/tdesk-1.5.1-py3-none-any.whl
+pipx install https://github.com/terramine-desk/tdesk/releases/download/v1.5.2/tdesk-1.5.2-py3-none-any.whl
 ```
 
 ## Sign in and read tasks
@@ -70,6 +70,8 @@ tdesk task list --assignee me
 ```
 
 Enter your complete workspace URL, including the region, when prompted. Open the link printed by the CLI on the same computer within five minutes and approve access. The CLI remembers the workspace. Sign-in requests read access by default.
+
+The browser shows **Connected to Desk** once the CLI saves your session. You can close the tab and return to your terminal. **Access declined** means you declined the request. If you see **Connection failed**, check the terminal for details before trying again.
 
 Use a reference from your own list in place of APP-7.
 
@@ -122,7 +124,7 @@ Run `tdesk auth login --help` for all profiles. Leads and quotation requests eac
 
 Use `brew upgrade terramine-desk/tap/tdesk` for Homebrew. For a standalone binary, verify the new download and keep the previous binary until you have checked `tdesk --version` and `tdesk api show crmLifecycleAssign`. For pipx, repeat the wheel installation with `--force`.
 
-To roll back, use the matching [1.5.0 download and checksum](https://github.com/terramine-desk/tdesk/releases/tag/v1.5.0) in a separate directory or Python environment. Both versions use your saved workspace and sign-ins. The older catalog omits newer operations.
+To roll back, use the matching [1.5.1 download and checksum](https://github.com/terramine-desk/tdesk/releases/tag/v1.5.1) in a separate directory or Python environment. Both versions use your saved workspace and sign-ins. Both versions have the same command catalog.
 
 ## Inspect REST operations
 
